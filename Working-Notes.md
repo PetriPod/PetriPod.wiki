@@ -8,3 +8,43 @@
 
 
 # Quickly up and running (manual way, but to get the process tried)
+```
+# Install K3S
+curl -sfL https://get.k3s.io | sh -
+
+# Install local file storage provider
+kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/master/deploy/local-path-storage.yaml
+kubectl get storageclass
+
+# Get Arkade - a package installer
+curl -sLS https://dl.get-arkade.dev | sudo sh
+
+# Install Portainer (Beta) with Kubernetes support
+arkade install portainer
+```
+
+## Helm Charts
+```
+# Get Helm
+curl https://raw.githubusercontent.com/kubernetes/helm/master/scripts/get > install-helm.sh
+chmod u+x install-helm.sh
+./install-helm.sh
+
+# Setup service account
+kubectl -n kube-system create serviceaccount tiller
+kubectl create clusterrolebinding tiller --clusterrole cluster-admin --serviceaccount=kube-system:tiller
+
+# Make sure we don't get a "dial :8080 failure"
+kubectl config view --raw > ~/.kube/config
+
+# Initialize
+helm init --service-account tiller
+
+# Search for a package
+helm search mysql
+```
+
+## See running pods (in namespace)
+
+`kubectl get pods`
+`kubectl -n kube-system get pods`
