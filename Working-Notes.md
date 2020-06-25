@@ -1,6 +1,9 @@
 # Deploy k3s via ansible
 
 > requires password-less ssh authentication from the client to the server.
+> Also requires passwordless sudo on server.
+
+> Playbook currently installs k3s, and Helm
 
 1. Edit inventory/petridsih/hosts.ini
 2. Edit inventory/petridish/all.yml - edit the username
