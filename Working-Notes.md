@@ -110,7 +110,46 @@ kubectl -n kube-system logs traefik-6cbfb44969-b6rrb
 # Access in browser on http://traefik.<yourdomain> (or https://)
 ```
 
-## Links used
+## Setup Traefik to use name based routing
+Create a file called `traefik.ingress.extensions`:
+```
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  name: petriservices
+  annotations:
+    kubernetes.io/ingress.class: traefik
+spec:
+  rules:
+  - host: test-all.k3s (your service domain)
+    http:
+      paths:
+      - path: /
+        backend:
+          serviceName: test-all
+          servicePort: http
+  - host: tiddlywiki.k3s
+    http:
+      paths:
+      - path: /
+        backend:
+          serviceName: tiddlywiki
+          servicePort: http
+```
+Then apply the change:
+```
+kubectl apply -f traefik.ingress.extensions
+-> ingress.extensions/petriservices created
+# Verify
+kubectl get ingress
+-> NAME            CLASS    HOSTS                         ADDRESS     PORTS   AGE
+-> petriservices   <none>   test-all.k3s,tiddlywiki.k3s   10.0.0.31   80      31s
+```
+
+To function 100% some metadata needs to be attached to the pods started as well. Check out the link below on routing.
+This is one of the basic operations probably needed for every service deployed as a pod in petri-dish.
+
+## Links used (Thank-you Internet!)
 - https://www.portainer.io/2020/04/portainer-for-kubernetes-in-less-than-60-seconds/
 - https://stackoverflow.com/questions/45914420/why-tiller-connect-to-localhost-8080-for-kubernetes-api
 - https://medium.com/@marcovillarreal_40011/cheap-and-local-kubernetes-playground-with-k3s-helm-5a0e2a110de9
@@ -118,3 +157,4 @@ kubectl -n kube-system logs traefik-6cbfb44969-b6rrb
 - https://www.replex.io/blog/how-to-install-access-and-add-heapster-metrics-to-the-kubernetes-dashboard
 - https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/
 - Traefik dashboard: https://forums.rancher.com/t/k3s-traefik-dashboard-activation/17142/9
+- Traefik name/path based routing: https://www.alibabacloud.com/blog/how-to-configure-traefik-for-routing-applications-in-kubernetes_594720
