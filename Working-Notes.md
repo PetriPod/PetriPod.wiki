@@ -95,6 +95,8 @@ nano /var/lib/rancher/k3s/server/manifests/traefik.yaml
     # To here ^^^
    kubernetes:
      ...
+# Note: The change here is not persisted over master noder rebbots.  See link below"
+
 # Restart
 kubectl apply -f /var/lib/rancher/k3s/server/manifests/traefik.yaml
 
