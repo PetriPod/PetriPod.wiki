@@ -48,6 +48,7 @@ helm search mysql
 ```
 kubectl get pods
 kubectl -n kube-system get pods
+kubectl get service --all-namespaces
 ```
 
 ## Kubernetes dashboard
@@ -57,6 +58,53 @@ kubectl create -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.0.3/
 The 'fun' bit here is that it needs a proxy `kubectl proxy`, and this only accepts localhost connections.
 kubectl must be installed on the client computer.  The proxy can be run on the K3S node as well, but not attempted.
 
+# Controlling pods from cli
+## Get running pods. namespace can be use to see kube-system pods (helm,  traefik, dashboard)
+```
+kubectl get pods -n <namespace>
+```
+
+## Restart a pod
+We can restart a pod by effectively scale it to 0 and back up again
+```
+kubectl scale deployment chat --replicas=0 -n <namespace>
+kubectl scale deployment chat --replicas=1 -n <namespace>
+```
+
+## Get logs from a pod
+```
+kubectl -n kube-system logs <traefik-758cd5fc85-6wk99 <- name from get pods command>
+```
+
+## Enabling the Traefik Dashboard (it comes disabled)
+```
+# SSH to server and edit file
+nano /var/lib/rancher/k3s/server/manifests/traefik.yaml 
+
+    ...
+    metrics:
+      prometheus:
+        enabled: true
+    # These lines:
+    dashboard:
+     enabled: "true"
+     domain: "traefik.<yourdomain>"  (make sure the domain resolves in DNS!)
+    # To here ^^^
+   kubernetes:
+     ...
+# Restart
+kubectl apply -f /var/lib/rancher/k3s/server/manifests/traefik.yaml
+
+# Check pod restarted:
+kubectl -n kube-system get pods
+-> traefik-6cbfb44969-b6rrb                 0/1     Running     0          7s
+# Check log for deshboard on port 8080:
+kubectl -n kube-system logs traefik-6cbfb44969-b6rrb
+-> {"level":"info","msg":"Server configuration reloaded on :8080","time":"2020-06-25T22:01:00Z"}
+
+# Access in browser on http://traefik.<yourdomain> (or https://)
+```
+
 ## Links used
 - https://www.portainer.io/2020/04/portainer-for-kubernetes-in-less-than-60-seconds/
 - https://stackoverflow.com/questions/45914420/why-tiller-connect-to-localhost-8080-for-kubernetes-api
@@ -64,3 +112,4 @@ kubectl must be installed on the client computer.  The proxy can be run on the K
 - https://github.com/kubernetes/dashboard
 - https://www.replex.io/blog/how-to-install-access-and-add-heapster-metrics-to-the-kubernetes-dashboard
 - https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/
+- Traefik dashboard: https://forums.rancher.com/t/k3s-traefik-dashboard-activation/17142/9
