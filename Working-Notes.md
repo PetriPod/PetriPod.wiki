@@ -56,3 +56,11 @@ kubectl create -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.0.3/
 ```
 The 'fun' bit here is that it needs a proxy `kubectl proxy`, and this only accepts localhost connections.
 kubectl must be installed on the client computer.  The proxy can be run on the K3S node as well, but not attempted.
+
+## Links used
+- https://www.portainer.io/2020/04/portainer-for-kubernetes-in-less-than-60-seconds/
+- https://stackoverflow.com/questions/45914420/why-tiller-connect-to-localhost-8080-for-kubernetes-api
+- https://medium.com/@marcovillarreal_40011/cheap-and-local-kubernetes-playground-with-k3s-helm-5a0e2a110de9
+- https://github.com/kubernetes/dashboard
+- https://www.replex.io/blog/how-to-install-access-and-add-heapster-metrics-to-the-kubernetes-dashboard
+- https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/
