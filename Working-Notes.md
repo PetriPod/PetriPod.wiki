@@ -45,6 +45,14 @@ helm search mysql
 ```
 
 ## See running pods (in namespace)
+```
+kubectl get pods
+kubectl -n kube-system get pods
+```
 
-`kubectl get pods`
-`kubectl -n kube-system get pods`
+## Kubernetes dashboard
+```
+kubectl create -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.0.3/aio/deploy/recommended.yaml
+```
+The 'fun' bit here is that it needs a proxy `kubectl proxy`, and this only accepts localhost connections.
+kubectl must be installed on the client computer.  The proxy can be run on the K3S node as well, but not attempted.
