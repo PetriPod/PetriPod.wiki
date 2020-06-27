@@ -1,0 +1,149 @@
+# Adding the first service
+Still following [this guide](https://kauri.io/deploy-nextcloud-on-kuberbetes:-the-self-hosted-dropbox/f958350b22794419b09fc34c7284b02e/a) with changes a needed.
+
+The approach here could be templated for other services.
+
+## Update router to point to the loadbalancer
+
+Make your router point to the external IP the nginx-ingress got assigned:
+
+    kubectl get services  -n kube-system -l app=nginx-ingress -o wide
+
+add port 80 and 443 and forward to this address.
+
+## Create service namespace
+
+    kubectl create namespace nextcloud
+
+## Create persistent volume
+
+Make the path exist on the filesystem on the server (important):
+
+    mkdir -p /mnt/ssd/nextcloud
+
+Create file:
+```
+# nextcloud.persistentvolume.yml
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: "nextcloud-ssd"
+  labels:
+    type: "local"
+spec:
+  storageClassName: "manual"
+  capacity:
+    storage: "50Gi"
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: "/mnt/ssd/nextcloud"
+---
+```
+
+Apply configuration and check:
+
+    kubectl apply -f nextcloud.persistentvolume.yml
+    kubectl get pv
+
+Create file:
+```
+# nextcloud.persistentvolumeclaim.yml
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  namespace: "nextcloud"
+  name: "nextcloud-ssd"
+spec:
+  storageClassName: "manual"
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: "50Gi"
+---
+```
+
+Apply configuration and check:
+
+    kubectl apply -f nextcloud.persistentvolumeclaim.yml
+    kubectl get pvc -n nextcloud
+
+## Configure settings for Nextcloud
+Get the default config (that is pretty smart!):
+
+    helm show values stable/nextcloud >> nextcloud.values.yml
+
+Update values in the files for account and data volume:
+```
+# nextcloud.values.yml
+nextcloud:
+  host: "nextcloud.<domain.com>" # Host to reach NextCloud
+  username: "admin" # Admin
+  password: "<PASSWORD>" # Admin Password
+(...)
+persistence:
+  enabled: true # Change to true
+  existingClaim: "nextcloud-ssd" # Persistent Volume Claim created earlier
+  accessMode: ReadWriteOnce
+  size: "50Gi"
+```
+
+## Install Nextcloud
+
+```
+helm install nextcloud stable/nextcloud \
+  --namespace nextcloud \
+  --values nextcloud.values.yml
+```
+
+Check how deployment goes:
+
+    kubectl get pods -n nextcloud
+    kubectl get services -n nextcloud -o wide
+    kubectl logs -f nextcloud-78f5564f89-854jr -n nextcloud
+
+# Setting the ingress controller
+This is where it gets interesting.  The nextcloud.<domain> is now mapped appropriately:
+
+```
+# nextcloud.ingress.yml
+---
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  namespace: "nextcloud" # Same namespace as the deployment
+  name: "nextcloud-ingress" # Name of the ingress (see kubectl get ingress -A)
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod" # Encrypt using the ClusterIssuer deployed while setting up Cert-Manager
+    nginx.ingress.kubernetes.io/proxy-body-size:  "50m" # Increase the size of the maximum allowed size of the client request body
+spec:
+  tls:
+  - hosts:
+    - "nextcloud.<domain.com>" # Host to access nextcloud
+    secretName: "nextcloud-prod-tls" # Name of the certifciate (see kubectl get certificate -A) (or use staging)
+  rules:
+  - host: "nextcloud.<domain.com>" # Host to access nextcloud
+    http:
+      paths:
+        - path: /  # We will access NextCloud via the URL https://nextcloud.<domain.com>/
+          backend:
+            serviceName: "nextcloud" # Mapping to the service (see kubectl get services -n nextcloud)
+            servicePort: 8080 # Mapping to the port (see kubectl get services -n nextcloud)
+---
+```
+
+kubectl apply -f nextcloud.ingress.yml
+kubectl get certificaterequest -n nextcloud -o wide
+kubectl get certificate -n nextcloud -o wide
+
+Browse to [https://nextcloud.<domain.com>](https://nextcloud.<domain.com>).
+
+# kpoppel notes so far:
+I haven't gotten LetsEncrypt to give me a sensible certificate.  It might be because I have used an internal *.k3s domain.
+I'll try using my real domain and see what happens.
+
+It means, that while the service actually reacts on https://nextcloud.<domain>, it also complains that it is using an untrusted certificate.
