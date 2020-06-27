@@ -5,7 +5,7 @@
 
 > Playbook currently installs k3s, and Helm
 
-1. Edit inventory/petridsih/hosts.ini
+1. Edit inventory/petridish/hosts.ini
 2. Edit inventory/petridish/all.yml - edit the username
 2. run `ansible-playbook ansible/site.yml -i ansible/inventory/my-cluster/hosts.ini`
 
@@ -62,7 +62,7 @@ The 'fun' bit here is that it needs a proxy `kubectl proxy`, and this only accep
 kubectl must be installed on the client computer.  The proxy can be run on the K3S node as well, but not attempted.
 
 # Controlling pods from cli
-## Get running pods. namespace can be use to see kube-system pods (helm,  traefik, dashboard)
+## Get running pods. namespace can be used to see kube-system pods (helm,  traefik, dashboard)
 ```
 kubectl get pods -n <namespace>
 ```
@@ -95,7 +95,7 @@ nano /var/lib/rancher/k3s/server/manifests/traefik.yaml
     # To here ^^^
    kubernetes:
      ...
-# Note: The change here is not persisted over master noder rebbots.  See link below"
+# Note: The change here is not persisted over master node reboots.  See link below"
 
 # Restart
 kubectl apply -f /var/lib/rancher/k3s/server/manifests/traefik.yaml
