@@ -29,9 +29,7 @@ arkade install portainer
 ## Helm Charts
 ```
 # Get Helm
-curl https://raw.githubusercontent.com/kubernetes/helm/master/scripts/get > install-helm.sh
-chmod u+x install-helm.sh
-./install-helm.sh
+bash <(curl -L https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3)
 
 # Setup service account
 kubectl -n kube-system create serviceaccount tiller
