@@ -12,159 +12,160 @@ It follows [this guide](https://medium.com/containerum/how-to-launch-nginx-ingre
 
 # k3s with metallb and nginx as ingress controller
 
-        export K3S_KUBECONFIG_MODE="644"
-        export INSTALL_K3S_EXEC=" --no-deploy servicelb --no-deploy traefik"
-        curl -sfL https://get.k3s.io | sh -
+    export K3S_KUBECONFIG_MODE="644"
+    export INSTALL_K3S_EXEC=" --no-deploy servicelb --no-deploy traefik"
+    curl -sfL https://get.k3s.io | sh -
 
 Check status:
 
-        systemctl status k3s
-        kubectl get service --all-namespaces
+    systemctl status k3s
+    kubectl get service --all-namespaces
 
 Look for the --no-deploy and that services are up.
 
 ## Install kubectl (client PC)
 [Install Kubectl](https://kubernetes.io/docs/tasks/tools/install-kubectl/)
 
-        curl -LO https://storage.googleapis.com/kubernetes-release/release/`curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt`/bin/linux/amd64/kubectl
-        chmod +x ./kubectl
-        # Can be skipped if you do not wat it in system PATH:
-        sudo mv ./kubectl /ust/local/bin
+    curl -LO https://storage.googleapis.com/kubernetes-release/release/`curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt`/bin/linux/amd64/kubectl
+    chmod +x ./kubectl
+    # Can be skipped if you do not wat it in system PATH:
+    sudo mv ./kubectl /ust/local/bin
 
 ## Allow kubectl from client PC
 
-        scp kpo@10.0.0.31:/etc/rancher/k3s/k3s.yaml ~/.kube/config
-        sed -i 's/127\.0\.0\.1/<your>\.<ip>\.<address>\.<here>/g' ~/.kube/config
+    scp kpo@10.0.0.31:/etc/rancher/k3s/k3s.yaml ~/.kube/config
+    sed -i 's/127\.0\.0\.1/<your>\.<ip>\.<address>\.<here>/g' ~/.kube/config
 
 Test connection
 
-        kubectl get pods --all-namespaces
+    kubectl get pods --all-namespaces
 
 ## Install Helm 3, the package manager (client PC)
 [Helm](https://helm.sh/docs/) can be installed through a package manager or just as a binary, like kubectl.  See [Helm Releases](https://github.com/helm/helm/releases).
 Here we get the binary, like kubectl.  Perform these steps on the client PC.
 
-        curl https://get.helm.sh/helm-v3.2.4-linux-amd64.tar.gz | tar zxvf -
-        # Move to a place on PATH (can be skipped)
-        sudo mv linux-amd64/helm /usr/local/bin/helm
+    curl https://get.helm.sh/helm-v3.2.4-linux-amd64.tar.gz | tar zxvf -
+    # Move to a place on PATH (can be skipped)
+    sudo mv linux-amd64/helm /usr/local/bin/helm
 
 
 ## Add stable repo from Helm
 
-        helm repo add stable https://kubernetes-charts.storage.googleapis.com/
+    helm repo add stable https://kubernetes-charts.storage.googleapis.com/
 
 ## Install metallb a bare metal loadbalancer
-helm install metallb stable/metallb --namespace kube-system \
-  --set configInline.address-pools[0].name=default \
-  --set configInline.address-pools[0].protocol=layer2 \
-  --set configInline.address-pools[0].addresses[0]=10.0.0.90-10.0.0.99
+
+    helm install metallb stable/metallb --namespace kube-system \
+      --set configInline.address-pools[0].name=default \
+      --set configInline.address-pools[0].protocol=layer2 \
+      --set configInline.address-pools[0].addresses[0]=10.0.0.90-10.0.0.99
 
 The IP range is the one where load balancer listeners will listen.  It is a range on your LAN which you can steer your Internet router towards eventually.
 
 Watch it deploy:
 
-        kubectl get pods -n kube-system -l app=metallb -o wide -w
+    kubectl get pods -n kube-system -l app=metallb -o wide -w
 
 ## Install nginx as ingress controller
 
-helm install nginx-ingress stable/nginx-ingress --namespace kube-system \
-    --set controller.image.repository=quay.io/kubernetes-ingress-controller/nginx-ingress-controller-`dpkg --print-architecture` \
-    --set controller.image.tag=0.32.0 \
-    --set controller.image.runAsUser=101 \
-    --set defaultBackend.enabled=false
+    helm install nginx-ingress stable/nginx-ingress --namespace kube-system \
+        --set controller.image.repository=quay.io/kubernetes-ingress-controller/nginx-ingress-controller-`dpkg --print-architecture` \
+        --set controller.image.tag=0.32.0 \
+        --set controller.image.runAsUser=101 \
+        --set defaultBackend.enabled=false
 
 Watch it deploy:
 
-        kubectl get pods -n kube-system -l app=nginx-ingress -o wide -w
+    kubectl get pods -n kube-system -l app=nginx-ingress -o wide -w
 
 See which loadbalancer it is connected to:
 
-        kubectl get services  -n kube-system -l app=nginx-ingress -o wide
+    kubectl get services  -n kube-system -l app=nginx-ingress -o wide
 
 Test the connection
 
-        curl http://<EXTERNAL-IP>
+    curl http://<EXTERNAL-IP>
 
 You should get a 404 not found because no services are connected yet.
 
 ## Install cert-manager
 [https://hub.helm.sh/charts/jetstack/cert-manager]
 
-helm repo add jetstack https://charts.jetstack.io
-helm repo update
-kubectl apply --validate=false -f https://github.com/jetstack/cert-manager/releases/download/v0.15.1/cert-manager.crds.yaml
-helm install cert-manager jetstack/cert-manager --namespace kube-system
+    helm repo add jetstack https://charts.jetstack.io
+    helm repo update
+    kubectl apply --validate=false -f https://github.com/jetstack/cert-manager/releases/download/v0.15.1/cert-manager.crds.yaml
+    helm install cert-manager jetstack/cert-manager --namespace kube-system
 
 Watch it
 
-kubectl get pods -n kube-system -A -o wide -w
+    kubectl get pods -n kube-system -A -o wide -w
 
 ## Add LetsEncrypt
 LetsEncrypt gives SSL option with certificates issues by LetsEncrypt.
 
 ### Use this for staging - test purposes
-cat <<EOF | kubectl apply -f -
-apiVersion: cert-manager.io/v1alpha2
-kind: ClusterIssuer
-metadata:
-  name: letsencrypt-staging
-spec:
-  acme:
-    email: <EMAIL>
-    server: https://acme-staging-v02.api.letsencrypt.org/directory
-    privateKeySecretRef:
+    cat <<EOF | kubectl apply -f -
+    apiVersion: cert-manager.io/v1alpha2
+    kind: ClusterIssuer
+    metadata:
       name: letsencrypt-staging
-    solvers:
-    - http01:
-        ingress:
-          class: nginx
-EOF
+    spec:
+      acme:
+        email: <EMAIL>
+        server: https://acme-staging-v02.api.letsencrypt.org/directory
+        privateKeySecretRef:
+          name: letsencrypt-staging
+        solvers:
+        - http01:
+            ingress:
+              class: nginx
+    EOF
 
 ### Use this for production - non-test purposes
 
-cat <<EOF | kubectl apply -f -
-apiVersion: cert-manager.io/v1alpha2
-kind: ClusterIssuer
-metadata:
-  name: letsencrypt-prod
-spec:
-  acme:
-    email: <EMAIL>
-    server: https://acme-v02.api.letsencrypt.org/directory
-    privateKeySecretRef:
+    cat <<EOF | kubectl apply -f -
+    apiVersion: cert-manager.io/v1alpha2
+    kind: ClusterIssuer
+    metadata:
       name: letsencrypt-prod
-    solvers:
-    - http01:
-        ingress:
-          class: nginx
-EOF
+    spec:
+      acme:
+        email: <EMAIL>
+        server: https://acme-v02.api.letsencrypt.org/directory
+        privateKeySecretRef:
+          name: letsencrypt-prod
+        solvers:
+        - http01:
+            ingress:
+              class: nginx
+    EOF
 
 # Examples
 
 ## Example configuration of Ingress with SSL
 
----
-apiVersion: extensions/v1beta1
-kind: Ingress
-metadata:
-  name: my-ingress
-  annotations:
-    kubernetes.io/ingress.class: "nginx"
-    cert-manager.io/cluster-issuer: "letsencrypt-staging"
-spec:
-  tls:
-  - hosts:
-    - <domain>
-    secretName: "<domain>-staging-tls"
-  rules:
-  - host: <domain>
-    http:
-      paths:
-        - path: /
-          backend:
-            serviceName: <service_name>
-            servicePort: 80
----
+    ---
+    apiVersion: extensions/v1beta1
+    kind: Ingress
+    metadata:
+      name: my-ingress
+      annotations:
+        kubernetes.io/ingress.class: "nginx"
+        cert-manager.io/cluster-issuer: "letsencrypt-staging"
+    spec:
+      tls:
+      - hosts:
+        - <domain>
+        secretName: "<domain>-staging-tls"
+      rules:
+      - host: <domain>
+        http:
+          paths:
+            - path: /
+              backend:
+                serviceName: <service_name>
+                servicePort: 80
+    ---
 
 ## Example persistent volume configuration
 
