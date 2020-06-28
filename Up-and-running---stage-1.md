@@ -104,41 +104,97 @@ Watch it
 LetsEncrypt gives SSL option with certificates issues by LetsEncrypt.
 
 ### Use this for staging - test purposes
-    cat <<EOF | kubectl apply -f -
-    apiVersion: cert-manager.io/v1alpha2
-    kind: ClusterIssuer
-    metadata:
+
+Add file
+
+```
+# letsencrypt.staging.clusterissuer.yaml    
+# LetsEncrypt Staging ClusterIssuer
+---
+apiVersion: cert-manager.io/v1alpha2
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    email: <EMAIL>
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
       name: letsencrypt-staging
-    spec:
-      acme:
-        email: <EMAIL>
-        server: https://acme-staging-v02.api.letsencrypt.org/directory
-        privateKeySecretRef:
-          name: letsencrypt-staging
-        solvers:
-        - http01:
-            ingress:
-              class: nginx
-    EOF
+    solvers:
+    - http01:
+        ingress:
+          class: nginx
+---
+```
+
+Apply the configuration:
+
+    kubectl apply -f letsencrypt.staging.clusterissuer.yaml
 
 ### Use this for production - non-test purposes
 
-    cat <<EOF | kubectl apply -f -
-    apiVersion: cert-manager.io/v1alpha2
-    kind: ClusterIssuer
-    metadata:
+Add file
+
+```
+# letsencrypt.prod.clusterissuer.yaml
+# LetsEncrypt Production ClusterIssuer
+---
+apiVersion: cert-manager.io/v1alpha2
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    email: <EMAIL>
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
       name: letsencrypt-prod
-    spec:
-      acme:
-        email: <EMAIL>
-        server: https://acme-v02.api.letsencrypt.org/directory
-        privateKeySecretRef:
-          name: letsencrypt-prod
-        solvers:
-        - http01:
-            ingress:
-              class: nginx
-    EOF
+    solvers:
+    - http01:
+        ingress:
+          class: nginx
+---
+```
+
+Apply the configuration:
+
+    kubectl apply -f letsencrypt.prod.clusterissuer.yaml
+
+# Conclusion on base system setup
+At this point we should have metallb, nginx and cert-manager successfully running:
+
+```
+$ kubectl get pods -n kube-system -A -o wide -w
+NAMESPACE     NAME                                       READY   STATUS    RESTARTS   AGE     IP          NODE     NOMINATED NODE   READINESS GATES
+kube-system   local-path-provisioner-6d59f47c7-9f28d     1/1     Running   0          14m     10.42.0.3   debian   <none>           <none>
+kube-system   metrics-server-7566d596c8-w599w            1/1     Running   0          14m     10.42.0.4   debian   <none>           <none>
+kube-system   coredns-8655855d6-tsf9t                    1/1     Running   0          14m     10.42.0.2   debian   <none>           <none>
+kube-system   metallb-speaker-6m6sb                      1/1     Running   0          12m     10.0.0.31   debian   <none>           <none>
+kube-system   metallb-controller-6655c976c5-67mtt        1/1     Running   0          12m     10.42.0.5   debian   <none>           <none>
+kube-system   nginx-ingress-controller-b9c6bbccb-7hf5x   1/1     Running   0          11m     10.42.0.6   debian   <none>           <none>
+kube-system   cert-manager-cainjector-87c85c6ff-bbsn9    1/1     Running   0          8m17s   10.42.0.7   debian   <none>           <none>
+kube-system   cert-manager-7747db9d88-bqjwm              1/1     Running   0          8m17s   10.42.0.8   debian   <none>           <none>
+kube-system   cert-manager-webhook-55fcfdfd7c-6mw8p      1/1     Running   0          8m17s   10.42.0.9   debian   <none>           <none>
+```
+
+Additionally we should see the loadbalancer listening to one of the addresses in the pool assigned to it - in this case 192.168.0.240.  This address is the one to have the internet router forward requests on ports 80 and 443 towards.
+
+The neat thing here is now, that the host IP address is not exposed, and so it is a little safer, as all exposed ports are confied to the services running in the Kubernetes infrastructure.
+
+!NOTE! - Currently untested to set metallb IP pool to be the hostIP - this is how Traefik does it.
+```
+$ kubectl get service -n kube-system -A -o wide -w
+NAMESPACE     NAME                       TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE   SELECTOR
+default       kubernetes                 ClusterIP      10.43.0.1       <none>        443/TCP                      18m   <none>
+kube-system   kube-dns                   ClusterIP      10.43.0.10      <none>        53/UDP,53/TCP,9153/TCP       18m   k8s-app=kube-dns
+kube-system   metrics-server             ClusterIP      10.43.213.76    <none>        443/TCP                      18m   k8s-app=metrics-server
+kube-system   nginx-ingress-controller   LoadBalancer   10.43.139.97    192.168.0.240 80:30996/TCP,443:30671/TCP   15m   app.kubernetes.io/component=controller,app=nginx-ingress,release=nginx-ingress
+kube-system   cert-manager               ClusterIP      10.43.161.129   <none>        9402/TCP                     12m   app.kubernetes.io/component=controller,app.kubernetes.io/instance=cert-manager,app.kubernetes.io/name=cert-manager
+kube-system   cert-manager-webhook       ClusterIP      10.43.232.59    <none>        443/TCP                      12m   app.kubernetes.io/component=webhook,app.kubernetes.io/instance=cert-manager,app.kubernetes.io/name=webhook
+
+```
+browsing to
 
 # Examples
 
