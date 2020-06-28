@@ -221,3 +221,20 @@ or making the DNS resolver of the k3s instance use a local DNS resolver - like u
 [https://devops.stackexchange.com/questions/6519/kubernetes-on-k3s-cant-resolve-domains-from-custom-dns-server-fritz-box-with-d]
 
 The dns resolver will use the entries in the server /etc/resolv.conf file.
+
+Resources:
+[https://rancher.com/docs/rancher/v2.x/en/troubleshooting/dns/](https://rancher.com/docs/rancher/v2.x/en/troubleshooting/dns/)
+
+Enabling DNs logging and follow the log:
+
+```
+kubectl get configmap -n kube-system coredns -o json |  kubectl get configmap -n kube-system coredns -o json | sed -e 's_loadbalance_log\\n    loadbalance_g' | kubectl apply -f -
+kubectl -n kube-system logs -l k8s-app=kube-dns -f
+```
+
+Check that the `/etc/resolv.conf` file is really used:
+
+    kubectl run -i --restart=Never --rm test-${RANDOM} --image=ubuntu --overrides='{"kind":"Pod", "apiVersion":"v1", "spec": {"dnsPolicy":"Default"}}' -- sh -c 'cat /etc/resolv.conf'
+Use the k3s DNS resolver
+
+    kubectl run -it --rm --restart=Never busybox --image=busybox:1.28 -- nslookup <something to lookup>
