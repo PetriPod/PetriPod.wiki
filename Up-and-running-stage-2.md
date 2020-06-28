@@ -186,3 +186,38 @@ $ kubectl get certificate -n nextcloud -o wide
 NAME                 READY   SECRET               ISSUER                STATUS                                                                       AGE
 nextcloud-prod-tls   False   nextcloud-prod-tls   letsencrypt-staging   Waiting for CertificateRequest "nextcloud-prod-tls-1343762540" to complete   94m
 ```
+
+I know what is wrong:
+
+The command `kubectl describe challenges -A` shows what is wrong alongside the log above.  Basically the challenge towarsd LetsEncrypt will not be tried unless a self-check succeeds.  This is all well _provided_ one can hairpin the public IP in one's router.  Many will nt have this option, and so need to have it solved in another way.
+
+Two things to try:
+-----------------------
+[Applying another setting to nginx, making the loadbalancer think the domain is really external](https://github.com/jetstack/cert-manager/issues/1292#issuecomment-567062724)
+
+```
+# nginx.domain.hairpin.yaml
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: nginx-ingress-controller
+  annotations:
+    service.beta.kubernetes.io/do-loadbalancer-hostname: "poulsen.ddns.info"
+spec:
+#  type: LoadBalancer
+#  selector:
+#    app: hello
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 80
+---
+```
+kubectl -n kube-system logs cert-manager-7747db9d88-bqjwm|grep challenge
+
+or making the DNS resolver of the k3s instance use a local DNS resolver - like unbound.
+[https://devops.stackexchange.com/questions/6519/kubernetes-on-k3s-cant-resolve-domains-from-custom-dns-server-fritz-box-with-d]
+
+The dns resolver will use the entries in the server /etc/resolv.conf file.
