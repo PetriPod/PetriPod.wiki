@@ -78,7 +78,7 @@ Get the default config (that is pretty smart!):
 
 Update values in the files for account and data volume:
 ```
-# nextcloud.values.yml
+# nextcloud.values.yaml
 nextcloud:
   host: "nextcloud.<domain.com>" # Host to reach NextCloud
   username: "admin" # Admin
@@ -135,15 +135,24 @@ spec:
             servicePort: 8080 # Mapping to the port (see kubectl get services -n nextcloud)
 ---
 ```
+Apply the configuration:
 
-kubectl apply -f nextcloud.ingress.yaml
-kubectl get certificaterequest -n nextcloud -o wide
-kubectl get certificate -n nextcloud -o wide
+    kubectl apply -f nextcloud.ingress.yaml
+
+Let's make a few checks:
+
+    kubectl get certificaterequest -n nextcloud -o wide
+    kubectl get certificate -n nextcloud -o wide
 
 Browse to [https://nextcloud.<domain.com>](https://nextcloud.<domain.com>).
 
 # kpoppel notes so far:
-I haven't gotten LetsEncrypt to give me a sensible certificate.  It might be because I have used an internal *.k3s domain.
-I'll try using my real domain and see what happens.
+I haven't gotten LetsEncrypt to give me a sensible certificate.
 
-It means, that while the service actually reacts on https://nextcloud.<domain>, it also complains that it is using an untrusted certificate.
+This error occurs:
+```
+$ kubectl get certificaterequest -n nextcloud -o wide
+Error from server: conversion webhook for cert-manager.io/v1alpha2, Kind=CertificateRequest failed: Post https://cert-manager-webhook.cert-manager.svc:443/convert?timeout=30s: service "cert-manager-webhook" not found
+```
+
+
