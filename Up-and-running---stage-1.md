@@ -88,17 +88,33 @@ Test the connection
 
 You should get a 404 not found because no services are connected yet.
 
-## Install cert-manager
-[https://hub.helm.sh/charts/jetstack/cert-manager]
+## Install cert-manager - option 1
+[https://hub.helm.sh/charts/jetstack/cert-manager].  Changes applied as per [description in this issue](https://github.com/jetstack/cert-manager/issues/2752#issuecomment-608357457).
 
     helm repo add jetstack https://charts.jetstack.io
     helm repo update
-    kubectl apply --validate=false -f https://github.com/jetstack/cert-manager/releases/download/v0.15.1/cert-manager.crds.yaml
+    wget https://github.com/jetstack/cert-manager/releases/download/v0.15.1/cert-manager.crds.yaml
+    # Edit file according to the description from the issue, save and apply
+    # What is done is moving the certificates from a namespace cert-manager to kube-system.  This avoids an error with the
+    # added services erroring out on being unable to contact cert-manager-webhook
+    kubectl apply --validate=false -f cert-manager.crds.yaml
     helm install cert-manager jetstack/cert-manager --namespace kube-system
 
 Watch it
 
     kubectl get pods -n kube-system -A -o wide -w
+
+## Install cert-manager - option 2
+Further down [the same issue](https://github.com/jetstack/cert-manager/issues/2752#issuecomment-618517062), the devs comment that using a switch when installing using Helm, this problem should be fixed.  It installs the "CRD"s with cert-manager, which means if it gets removed, it will remove all issues certificates as well.  For this project it is like not a real problem.
+
+    helm repo add jetstack https://charts.jetstack.io
+    helm repo update
+    helm install cert-manager jetstack/cert-manager --namespace kube-system --set installCRDs=true
+
+Watch it
+
+    kubectl get pods -n kube-system -A -o wide -w
+
 
 ## Add LetsEncrypt
 LetsEncrypt gives SSL option with certificates issues by LetsEncrypt.
