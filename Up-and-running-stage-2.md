@@ -146,13 +146,43 @@ Let's make a few checks:
 
 Browse to [https://nextcloud.<domain.com>](https://nextcloud.<domain.com>).
 
-# kpoppel notes so far:
-I haven't gotten LetsEncrypt to give me a sensible certificate.
+The two commands should immediately after show something like this:
 
-This error occurs:
 ```
 $ kubectl get certificaterequest -n nextcloud -o wide
-Error from server: conversion webhook for cert-manager.io/v1alpha2, Kind=CertificateRequest failed: Post https://cert-manager-webhook.cert-manager.svc:443/convert?timeout=30s: service "cert-manager-webhook" not found
+NAME                            READY   ISSUER                STATUS                                                                                                     AGE
+nextcloud-prod-tls-1343762540   False   letsencrypt-staging   Waiting on certificate issuance from order nextcloud/nextcloud-prod-tls-1343762540-1937212792: "pending"   5s
 ```
 
+```
+$ kubectl get certificate -n nextcloud -o wide
+NAME                 READY   SECRET               ISSUER                STATUS                                                                       AGE
+nextcloud-prod-tls   False   nextcloud-prod-tls   letsencrypt-staging   Waiting for CertificateRequest "nextcloud-prod-tls-1343762540" to complete   12s
+```
 
+To check how the issuer status is, this is one way:
+
+    # Make a note of "cert-manager-*"
+    kubectl get pods -n kube-system
+    kubectl -n kube-system logs cert-manager-7747db9d88-bqjwm|grep challenge
+
+In the log you will finde something like this:
+
+    http://nextcloud.<DOMAIN>/.well-known/acme-challenge/<verylongstring>\
+
+Visiting that link should give it the secret, showin that LetsEncrypt at least can do the challenge.
+
+# kpoppel notes so far:
+I haven't gotten LetsEncrypt to give me a sensible certificate.  The status is always pending
+
+```
+$ kubectl get certificaterequest -n nextcloud -o wide
+NAME                            READY   ISSUER                STATUS                                                                                                     AGE
+nextcloud-prod-tls-1343762540   False   letsencrypt-staging   Waiting on certificate issuance from order nextcloud/nextcloud-prod-tls-1343762540-1937212792: "pending"   93m
+```
+
+```
+$ kubectl get certificate -n nextcloud -o wide
+NAME                 READY   SECRET               ISSUER                STATUS                                                                       AGE
+nextcloud-prod-tls   False   nextcloud-prod-tls   letsencrypt-staging   Waiting for CertificateRequest "nextcloud-prod-tls-1343762540" to complete   94m
+```
