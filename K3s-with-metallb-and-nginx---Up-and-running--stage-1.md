@@ -33,7 +33,7 @@ Look for the --no-deploy and that services are up.
 
 ## Allow kubectl from client PC
 
-    scp kpo@10.0.0.31:/etc/rancher/k3s/k3s.yaml ~/.kube/config
+    scp <user>@<hostip>:/etc/rancher/k3s/k3s.yaml ~/.kube/config
     sed -i 's/127\.0\.0\.1/<your>\.<ip>\.<address>\.<here>/g' ~/.kube/config
 
 Test connection
