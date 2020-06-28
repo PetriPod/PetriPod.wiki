@@ -23,7 +23,7 @@ Make the path exist on the filesystem on the server (important):
 
 Create file:
 ```
-# nextcloud.persistentvolume.yml
+# nextcloud.persistentvolume.yaml
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -44,12 +44,12 @@ spec:
 
 Apply configuration and check:
 
-    kubectl apply -f nextcloud.persistentvolume.yml
+    kubectl apply -f nextcloud.persistentvolume.yaml
     kubectl get pv
 
 Create file:
 ```
-# nextcloud.persistentvolumeclaim.yml
+# nextcloud.persistentvolumeclaim.yaml
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -68,13 +68,13 @@ spec:
 
 Apply configuration and check:
 
-    kubectl apply -f nextcloud.persistentvolumeclaim.yml
+    kubectl apply -f nextcloud.persistentvolumeclaim.yaml
     kubectl get pvc -n nextcloud
 
 ## Configure settings for Nextcloud
 Get the default config (that is pretty smart!):
 
-    helm show values stable/nextcloud >> nextcloud.values.yml
+    helm show values stable/nextcloud >> nextcloud.values.yaml
 
 Update values in the files for account and data volume:
 ```
@@ -96,7 +96,7 @@ persistence:
 ```
 helm install nextcloud stable/nextcloud \
   --namespace nextcloud \
-  --values nextcloud.values.yml
+  --values nextcloud.values.yaml
 ```
 
 Check how deployment goes:
@@ -109,7 +109,7 @@ Check how deployment goes:
 This is where it gets interesting.  The nextcloud.<domain> is now mapped appropriately:
 
 ```
-# nextcloud.ingress.yml
+# nextcloud.ingress.yaml
 ---
 apiVersion: extensions/v1beta1
 kind: Ingress
@@ -136,7 +136,7 @@ spec:
 ---
 ```
 
-kubectl apply -f nextcloud.ingress.yml
+kubectl apply -f nextcloud.ingress.yaml
 kubectl get certificaterequest -n nextcloud -o wide
 kubectl get certificate -n nextcloud -o wide
 
