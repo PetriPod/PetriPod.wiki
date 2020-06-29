@@ -42,6 +42,10 @@ Here we get the binary, like kubectl.  Perform these steps on the client PC.
 
     helm repo add stable https://kubernetes-charts.storage.googleapis.com/
 
+## Add the Traefik repo
+
+    helm repo add traefik https://containous.github.io/traefik-helm-chart
+
 # Installing Traefik
 
 First we need to update the helm repo:
