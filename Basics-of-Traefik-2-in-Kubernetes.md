@@ -1,0 +1,92 @@
+This was originally adapted from [this french writeup](https://www.grottedubarbu.fr/traefik-2-k3s/) but now that I know more I have redone most of it. Now much more of it is derived from [the official traefik documentation](https://docs.traefik.io/user-guides/crd-acme/).
+
+Here is the [repository provided by the original author](https://github.com/lfache/K3S-stackfiles). You can also see an example of exposing the kubernetes dashboard here.
+
+# Pre-requisite:
+## Install k3s, without traefik:
+```
+curl -sfL https://get.k3s.io | sh -s - --no-deploy=traefik
+```
+Check up on your install with:
+```
+sudo kubectl get pods --all-namespaces
+```
+Ensure that there is no traefik-* pod running.
+## Install kubectl (client PC)
+[Install Kubectl](https://kubernetes.io/docs/tasks/tools/install-kubectl/)
+
+    curl -LO https://storage.googleapis.com/kubernetes-release/release/`curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt`/bin/linux/amd64/kubectl
+    chmod +x ./kubectl
+    # Can be skipped if you do not wat it in system PATH:
+    sudo mv ./kubectl /ust/local/bin
+
+## Allow kubectl from client PC
+
+    scp <user>@<hostip>:/etc/rancher/k3s/k3s.yaml ~/.kube/config
+    sed -i 's/127\.0\.0\.1/<your>\.<ip>\.<address>\.<here>/g' ~/.kube/config
+
+Test connection
+
+    kubectl get pods --all-namespaces
+
+## Install Helm 3, the package manager (client PC)
+[Helm](https://helm.sh/docs/) can be installed through a package manager or just as a binary, like kubectl.  See [Helm Releases](https://github.com/helm/helm/releases).
+Here we get the binary, like kubectl.  Perform these steps on the client PC.
+
+    curl https://get.helm.sh/helm-v3.2.4-linux-amd64.tar.gz | tar zxvf -
+    # Move to a place on PATH (can be skipped)
+    sudo mv linux-amd64/helm /usr/local/bin/helm
+
+
+## Add stable repo from Helm (client pc)
+
+    helm repo add stable https://kubernetes-charts.storage.googleapis.com/
+
+# Installing Traefik
+
+First we need to update the helm repo:
+```
+helm repo update
+```
+
+Before installing, we can configure our installation by modifying the values.yaml file. [Here is the default valuse.yaml](https://raw.githubusercontent.com/containous/traefik-helm-chart/master/traefik/values.yaml).
+
+Once we have configured our deployment, we can deploy:
+```
+helm install --values=./traefik-values.yaml traefik traefik/traefik
+```
+
+Now Traefik has been installed. You should get a 404 by going to any domain or ip that points to your server (on port 80 and 443).
+
+We can test functionality by typing:
+
+```
+curl http://10.0.1.5
+```
+This should return a 404.
+
+### Exposing Services
+Now that we have traeifk installed, we can start to expose services. Let's start with the traefik dashboard itself. Here is an example:
+```
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRoute
+metadata:
+  name: dashboard
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`traefik.evan.im`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
+      kind: Rule
+      services:
+        - name: api@internal
+          kind: TraefikService
+```
+
+In this file, we:
+* Define a new IngressRoute
+* Tell traefik to only route requests to our dashboard if:
+    * It is an HTTP request
+    * the domain is "traefik.evan.im"
+    * the path is /dashboard, or /api
+* Tell traefik to route requests that match this criteria to api@internal, or the dashboard.
