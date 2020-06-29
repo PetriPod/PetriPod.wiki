@@ -1,5 +1,6 @@
 This was originally adapted from [this french writeup](https://www.grottedubarbu.fr/traefik-2-k3s/) but now that I know more I have redone most of it. Now much more of it is derived from [the official traefik documentation](https://docs.traefik.io/user-guides/crd-acme/).
 
+Here is the [repository provided by the original author](https://github.com/lfache/K3S-stackfiles). You can also see an example of exposing the kubernetes dashboard here.
 
 # Pre-requisite:
 ## Install k3s, without traefik:
@@ -64,13 +65,14 @@ curl http://10.0.1.5
 ```
 This should return a 404.
 
-### Exposing Services
+## Exposing Services
+### Traefik Dashboard
 Now that we have traeifk installed, we can start to expose services. Let's start with the traefik dashboard itself. Here is an example:
 ```
 apiVersion: traefik.containo.us/v1alpha1
 kind: IngressRoute
 metadata:
-  name: dashboard
+  name: traefik-dashboard
 spec:
   entryPoints:
     - web
@@ -89,3 +91,84 @@ In this file, we:
     * the domain is "traefik.evan.im"
     * the path is /dashboard, or /api
 * Tell traefik to route requests that match this criteria to api@internal, or the dashboard.
+
+### Kubernetes dashboard
+Here is an example of routing a service that is not part of traefik itself. For this example we will route HTTPS requests to k3s.evan.im to our kubernetes dashboard. Note here that we are only serving to https requests because of the entrypoint "websecure". Not the port:443 at the bottom. That is telling Traefik what port to find the kubernetes dashboard on locally.
+
+```
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: kubernetes-dashboard
+spec:
+  entryPoints:
+    - websecure
+  routes:
+  - match: Host(`k3s.evan.im`)
+    services:
+    - name: kubernetes-dashboard
+      port: 443 
+```
+
+### A basic service
+Here we will deploy the whoami service with two replicas and route it to ip.evan.im.
+
+```
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+spec:
+  ports:
+    - protocol: TCP
+      name: web
+      port: 80
+  selector:
+    app: whoami
+
+---
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  namespace: default
+  name: whoami
+  labels:
+    app: whoami
+
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: whoami
+  template:
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      containers:
+        - name: whoami
+          image: containous/whoami
+          ports:
+            - name: web
+              containerPort: 80
+
+---
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRoute
+metadata:
+  name: ingressroutetls
+  namespace: default
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+  - match: Host(`your.example.com`) && PathPrefix(`/tls`)
+    kind: Rule
+    services:
+    - name: whoami
+      port: 80
+```
+
+# TLS
+Up to this point, even though we have exposed services to https ports, we have not issued a certificate. This will cause the default traefik certificate to be used.
