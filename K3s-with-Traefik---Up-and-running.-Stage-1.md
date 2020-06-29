@@ -13,12 +13,13 @@ This method usese the out-of-the-box installation with Traefik and servicelb.
 Follow guide: [K3S Quick Start](https://rancher.com/docs/k3s/latest/en/quick-start/)
 
     export K3S_KUBECONFIG_MODE="644"
-    curl -sfL https://get.k3s.io | sh -
+    curl -sfL https://get.k3s.io | sh -s - --no-deploy=traefik
 
 Check status:
 
     systemctl status k3s
     kubectl get service --all-namespaces
+    sudo kubectl get nodes
 
 ## Install kubectl (client PC)
 [Install Kubectl](https://kubernetes.io/docs/tasks/tools/install-kubectl/)
