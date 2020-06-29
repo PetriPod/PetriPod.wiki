@@ -1,4 +1,4 @@
-This has been adapted from [this french writeup](https://www.grottedubarbu.fr/traefik-2-k3s/), although that was organized nicely and very up to date so mostly this is just a translation.
+This has been adapted from [this french writeup](https://www.grottedubarbu.fr/traefik-2-k3s/) and [the traefik documentation](https://docs.traefik.io/user-guides/crd-acme/), although that was organized nicely and very up to date so mostly this is just a translation.
 
 Here is the [repository provided by the original author](https://github.com/lfache/K3S-stackfiles). You can also see an example of exposing the kubernetes dashboard here.
 
