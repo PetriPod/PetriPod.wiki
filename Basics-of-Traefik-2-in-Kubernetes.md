@@ -48,7 +48,7 @@ Here we get the binary, like kubectl.  Perform these steps on the client PC.
 
 # Installing Traefik
 
-First we need to update the helm repo:
+First we need to update the Helm's repositorys:
 ```
 helm repo update
 ```
@@ -57,8 +57,16 @@ Before installing, we can configure our installation by modifying the values.yam
 
 Once we have configured our deployment, we can deploy:
 ```
-helm install --values=./traefik-values.yaml traefik traefik/traefik
+helm install --values=./traefik-values.yaml --namespace=kube-system traefik traefik/traefik
 ```
+
+To specify addiditonal configuration for traefik itself, we can use a values.yaml:
+
+    helm install --values=./traefik-values.yaml --namespace=kube-system traefik traefik/traefik
+
+or we can pass arguments directly to the helm CLI:
+
+    helm install --namespace=kube-system --set="additionalArguments={--log.level=DEBUG}" traefik traefik/traefik
 
 Now Traefik has been installed. You should get a 404 by going to any domain or ip that points to your server (on port 80 and 443).
 
