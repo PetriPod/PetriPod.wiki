@@ -1,3 +1,4 @@
+# Traefik 2 in k3s with Redis.
 **This isn't 100% done, more of a working document. I need to add:**
 * Secrets
 * Persistant acme storage
@@ -8,8 +9,8 @@ This was originally adapted from [this french writeup](https://www.grottedubarbu
 
 Here is the [repository provided by the original author](https://github.com/lfache/K3S-stackfiles). You can also see an example of exposing the kubernetes dashboard here.
 
-# Pre-requisite:
-## Install k3s, without traefik:
+## Pre-requisite:
+### Install k3s, without traefik:
 ```
 curl -sfL https://get.k3s.io | sh -s - --no-deploy=traefik
 ```
@@ -18,7 +19,7 @@ Check up on your install with:
 sudo kubectl get pods --all-namespaces
 ```
 Ensure that there is no traefik-* pod running.
-## Install kubectl (client PC)
+### Install kubectl (client PC)
 [Install Kubectl](https://kubernetes.io/docs/tasks/tools/install-kubectl/)
 
     curl -LO https://storage.googleapis.com/kubernetes-release/release/`curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt`/bin/linux/amd64/kubectl
@@ -26,7 +27,7 @@ Ensure that there is no traefik-* pod running.
     # Can be skipped if you do not wat it in system PATH:
     sudo mv ./kubectl /ust/local/bin
 
-## Allow kubectl from client PC
+### Allow kubectl from client PC
 
     scp <user>@<hostip>:/etc/rancher/k3s/k3s.yaml ~/.kube/config
     sed -i 's/127\.0\.0\.1/<your>\.<ip>\.<address>\.<here>/g' ~/.kube/config
@@ -35,7 +36,7 @@ Test connection
 
     kubectl get pods --all-namespaces
 
-## Install Helm 3, the package manager (client PC)
+### Install Helm 3, the package manager (client PC)
 [Helm](https://helm.sh/docs/) can be installed through a package manager or just as a binary, like kubectl.  See [Helm Releases](https://github.com/helm/helm/releases).
 Here we get the binary, like kubectl.  Perform these steps on the client PC.
 
@@ -44,15 +45,15 @@ Here we get the binary, like kubectl.  Perform these steps on the client PC.
     sudo mv linux-amd64/helm /usr/local/bin/helm
 
 
-## Add stable repo from Helm (client pc)
+### Add stable repo from Helm (client pc)
 
     helm repo add stable https://kubernetes-charts.storage.googleapis.com/
 
-## Add the Traefik repo
+### Add the Traefik repo
 
     helm repo add traefik https://containous.github.io/traefik-helm-chart
 
-# Installing Traefik
+## Installing Traefik
 
 First we need to update the Helm's repositorys:
 ```
@@ -88,8 +89,8 @@ curl http://10.0.1.5
 ```
 This should return a 404.
 
-## Exposing Services
-### Traefik Dashboard
+### Exposing Services
+#### Traefik Dashboard
 Now that we have traeifk installed, we can start to expose services. Let's start with the traefik dashboard itself. Here is an example:
 ```
 apiVersion: traefik.containo.us/v1alpha1
@@ -115,7 +116,7 @@ In this file, we:
     * the path is /dashboard, or /api
 * Tell traefik to route requests that match this criteria to api@internal, or the dashboard.
 
-### Kubernetes dashboard
+#### Kubernetes dashboard
 Here is an example of routing a service that is not part of traefik itself. For this example we will route HTTPS requests to k3s.evan.im to our kubernetes dashboard. Note here that we are only serving to https requests because of the entrypoint "websecure". Not the port:443 at the bottom. That is telling Traefik what port to find the kubernetes dashboard on locally.
 
 ```
@@ -133,7 +134,7 @@ spec:
       port: 443 
 ```
 
-### A basic service
+#### A basic service
 Here we will deploy the whoami service with two replicas and route it to ip.evan.im.
 
 ```
@@ -193,10 +194,10 @@ spec:
       port: 80
 ```
 
-# Configuration outside of Kubernetes
+## Configuration outside of Kubernetes
 Up to this point, all of our configuration has been inside of IngressRoute's under Kubernetes. Now we are going to go into things that can not be configured that way, such as acme or anything other than routers. For this, we can either use file or a keystore. I have settled on Redis although this is by no means set in stone.
 
-### Installing Redis
+## Installing Redis
 The best helm chart (that I have found so far, message me if you find something better) is from Bitnami. We need to add their repo.
 
     helm repo add bitnami https://charts.bitnami.com/bitnami
@@ -217,7 +218,7 @@ Here, we used `--set password=` to set a password. This is something I would not
 
 First we would create a secret containing the password, and then use `--set existingSecret` to the name of our secret containing our password and `--set existingSecretPasswordKey` to the name of the key containing our password.
 
-# Let's Encrypt!
+## Let's Encrypt!
 
 One of the best parts about traefik is it's ability to issue certificates automatically. Here, we will configure this within redis. To get into a redis "shell", we can execute:
 
