@@ -1,7 +1,6 @@
 # Traefik 2 in k3s with Redis.
 **This isn't 100% done, more of a working document. I need to add:**
 * Secrets
-* Persistant acme storage
 
 Other than that it looks pretty good, although I want to try to store all common config in redis, and not writing `traefik.http.routers.x.tls=true` and `traefik.http.routers.x.tls.certresolver=letsencrypt` for each of our services, much better to do this globally.
 
@@ -68,6 +67,7 @@ helm install \
     --namespace=kube-system \
     --set providers.redis.endpoints=redis.database.svc.cluster.local:6379 \
     --set providers.redis.password=use_a_secret \
+    --set persistence.enabled=true \
     traefik \
     traefik/traefik
 ```
@@ -229,9 +229,14 @@ with `redis-6d54f486f8-65xkj` replaced with your actual redis.
 From there we need to set some values. Refer to [traefik documentation on let's encrypt](https://docs.traefik.io/https/acme/) for more information about this. We are going to set some basic settings:
 
 ```
-set traefik/certificateresolvers/myresolver/acme/email=your.email@example.com
-set traefik/certificateresolvers/myresolver/acme/storage=/data/acme.json
-set traefik/certificateresolvers/myresolver/acme/httpchallenge/entrypoint=web
+set traefik/certificateresolvers/le/acme/email=your.email@example.com
+set traefik/certificateresolvers/le/acme/storage=/data/acme.json
+set traefik/certificateresolvers/le/acme/httpchallenge/entrypoint=web
+set traefik/certificateresolvers/le/acme/storage=/data/acme.json
 ```
 
-**Right now each time traefik is restarted, it will lose all certificates as it has no persistant volume to store them in. I will add this tomorrow**
+If we would like to enable the traefik dashboard exposed on port 9000, we can just:
+
+    set traefik/ports/traefik/expose=true
+
+**Do not do this unless you are testing. It is unsafe**
