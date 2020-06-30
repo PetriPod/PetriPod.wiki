@@ -1,4 +1,8 @@
-**I haven't tested this enough to make sure it 100% works, this is more of a working document atm**
+**This isn't 100% done, more of a working document. I need to add:**
+* Secrets
+* Persistant acme storage
+
+Other than that it looks pretty good, although I want to try to store all common config in redis, and not writing `traefik.http.routers.x.tls=true` and `traefik.http.routers.x.tls.certresolver=letsencrypt` for each of our services, much better to do this globally.
 
 This was originally adapted from [this french writeup](https://www.grottedubarbu.fr/traefik-2-k3s/) but now that I know more I have redone most of it. Now much more of it is derived from [the official traefik documentation](https://docs.traefik.io/user-guides/crd-acme/).
 
