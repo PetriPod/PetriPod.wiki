@@ -55,11 +55,16 @@ First we need to update the Helm's repositorys:
 helm repo update
 ```
 
-Before installing, we can configure our installation by modifying the values.yaml file. [Here is the default valuse.yaml](https://raw.githubusercontent.com/containous/traefik-helm-chart/master/traefik/values.yaml).
+We can configure flags for traefik by usign `--set foo=bar` in our helm command, or we can use a `values.yaml` file. Here we will speciry our redis configuration (talked more about later down) here. This example specifies a password as plaintext, this **needs to be done using a secret**.
 
 Once we have configured our deployment, we can deploy:
 ```
-helm install --values=./traefik-values.yaml --namespace=kube-system traefik traefik/traefik
+helm install \
+    --namespace=kube-system \
+    --set providers.redis.endpoints=redis.database.svc.cluster.local:6379 \
+    --set providers.redis.password=use_a_secret \
+    traefik \
+    traefik/traefik
 ```
 
 To specify addiditonal configuration for traefik itself, we can use a values.yaml:
@@ -184,5 +189,44 @@ spec:
       port: 80
 ```
 
-# TLS
-Up to this point, even though we have exposed services to https ports, we have not issued a certificate. This will cause the default traefik certificate to be used.
+# Configuration outside of Kubernetes
+Up to this point, all of our configuration has been inside of IngressRoute's under Kubernetes. Now we are going to go into things that can not be configured that way, such as acme or anything other than routers. For this, we can either use file or a keystore. I have settled on Redis although this is by no means set in stone.
+
+### Installing Redis
+The best helm chart (that I have found so far, message me if you find something better) is from Bitnami. We need to add their repo.
+
+    helm repo add bitnami https://charts.bitnami.com/bitnami
+
+    helm repo update
+
+
+Now that we have installed the bitnami repo and updated, we are ready to deploy redis. We can do this now with a single helm command:
+
+
+    helm install redis \
+        --set password=use_a_secret \
+        --set cluster.enable=false \
+        --namespace=database \
+        bitnami/redis
+
+Here, we used `--set password=` to set a password. This is something I would not like to carry over from hlos, and with k3s we can use secrets.
+
+First we would create a secret containing the password, and then use `--set existingSecret` to the name of our secret containing our password and `--set existingSecretPasswordKey` to the name of the key containing our password.
+
+# Let's Encrypt!
+
+One of the best parts about traefik is it's ability to issue certificates automatically. Here, we will configure this within redis. To get into a redis "shell", we can execute:
+
+    sudo kubectl exec -n database -it redis-6d54f486f8-65xkj -- redis-cli
+    
+with `redis-6d54f486f8-65xkj` replaced with your actual redis.
+
+From there we need to set some values. Refer to [traefik documentation on let's encrypt](https://docs.traefik.io/https/acme/) for more information about this. We are going to set some basic settings:
+
+```
+set traefik/certificateresolvers/myresolver/acme/email=your.email@example.com
+set traefik/certificateresolvers/myresolver/acme/storage=/data/acme.json
+set traefik/certificateresolvers/myresolver/acme/httpchallenge/entrypoint=web
+```
+
+**Right now each time traefik is restarted, it will lose all certificates as it has no persistant volume to store them in. I will add this tomorrow**
