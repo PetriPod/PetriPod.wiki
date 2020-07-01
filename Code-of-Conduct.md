@@ -89,7 +89,7 @@ Consequence:
 
 ***
 
-### Diclaimer 
+### Disclaimer 
 PetriPod reserves the right, at its discretion, to change, modify, add, or remove portions of these Terms at any time by posting the amended Terms. Please check these Terms periodically for changes. Your continued use of the site or Services after the posting of changes constitutes your binding acceptance of such changes
 
 ### Attribution
