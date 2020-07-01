@@ -72,9 +72,10 @@ helm install \
     traefik/traefik
 ```
 
-To specify addiditonal configuration for traefik itself, we can use a values.yaml:
+To specify additional configuration for traefik itself, we can use a values.yaml:
 
-    helm install --values=./traefik-values.yaml --namespace=kube-system traefik traefik/traefik
+    helm show values traefik/traefik >> traefik.values.yaml
+    helm install --values=./traefik.values.yaml --namespace=kube-system traefik traefik/traefik
 
 or we can pass arguments directly to the helm CLI:
 
