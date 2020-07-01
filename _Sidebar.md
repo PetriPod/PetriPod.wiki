@@ -1,5 +1,5 @@
 * [Home](https://github.com/PetriPod/PetriPod/wiki/Home)
-* [About](https://github.com/PetriPod/PetriPod/wiki/About)
+* [About](https://github.com/PetriPod/PetriPod/wiki/What-is-PetriPod)
   * [What is PetriPod](https://github.com/PetriPod/PetriPod/wiki/What-is-PetriPod)
   * [Code of Conduct](https://github.com/PetriPod/PetriPod/wiki/Code-of-Conduct)
 * [Installation](https://github.com/PetriPod/PetriPod/wiki/Installation)
