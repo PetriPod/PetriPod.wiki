@@ -5,7 +5,7 @@ Thank you for attempting to reach us. Our small development team is passionate a
 ## Code Issues/ Suggestions/ Requests
 We look forward to hearing from you; and to those of you that want to contribute to PetriPod, we are always happy to review and discuss any contributions.
 
-In regards to contributions, code or otherwise, the [PetriPod github page](https://github.com/PetriPod/PetriPod) is the best place to open an issue (or a suggestion). The [PetriPod Zulip Chat](https://petri.zulipchat.com/) is also available for discussion; however opening an issue on github, will help the team stay on track.
+In regards to contributions, code or otherwise, the [PetriPod github page](https://github.com/PetriPod/PetriPod) is the best place to open an issue (or a suggestion). The [PetriPod Zulip Chat](https://petri.zulipchat.com/) is also available for discussion; however opening an issue on github will help the team stay on track.
 
 ## Community Issues/ Complaints/ Feedback
 PetriPod prefers that any issues involving the community be referred to one of the community leaders via email, or  on the [PetriPod Zulip Chat](https://petri.zulipchat.com/). As Zulip Chat is preferred, you are most welcome to begin a private conversation with one of the following leaders:
