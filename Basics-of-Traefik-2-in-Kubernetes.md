@@ -11,6 +11,7 @@ Here is the [repository provided by the original author](https://github.com/lfac
 ## Pre-requisite:
 ### Install k3s, without traefik:
 ```
+export K3S_KUBECONFIG_MODE="644"
 curl -sfL https://get.k3s.io | sh -s - --no-deploy=traefik
 ```
 Check up on your install with:
@@ -18,12 +19,13 @@ Check up on your install with:
 sudo kubectl get pods --all-namespaces
 ```
 Ensure that there is no traefik-* pod running.
+
 ### Install kubectl (client PC)
 [Install Kubectl](https://kubernetes.io/docs/tasks/tools/install-kubectl/)
 
     curl -LO https://storage.googleapis.com/kubernetes-release/release/`curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt`/bin/linux/amd64/kubectl
     chmod +x ./kubectl
-    # Can be skipped if you do not wat it in system PATH:
+    # Can be skipped if you do not want it in system PATH:
     sudo mv ./kubectl /ust/local/bin
 
 ### Allow kubectl from client PC
@@ -54,7 +56,7 @@ Here we get the binary, like kubectl.  Perform these steps on the client PC.
 
 ## Installing Traefik
 
-First we need to update the Helm's repositorys:
+First we need to update the Helm's repository:
 ```
 helm repo update
 ```
@@ -92,7 +94,7 @@ This should return a 404.
 
 ### Exposing Services
 #### Traefik Dashboard
-Now that we have traeifk installed, we can start to expose services. Let's start with the traefik dashboard itself. Here is an example:
+Now that we have traefik installed, we can start to expose services. Let's start with the traefik dashboard itself. Here is an example:
 ```
 apiVersion: traefik.containo.us/v1alpha1
 kind: IngressRoute
