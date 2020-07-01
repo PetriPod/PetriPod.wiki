@@ -1,6 +1,6 @@
 # Contact PetriPod
 
-Thank you for attempting to reach us. Our small development team, is passionate about this project, and we hope that you will be too.
+Thank you for attempting to reach us. Our small development team is passionate about this project, and we hope that you will be too.
 
 ## Code Issues/ Suggestions/ Requests
 We look forward to hearing from you; and to those of you that want to contribute to PetriPod, we are always happy to review and discuss any contributions.
