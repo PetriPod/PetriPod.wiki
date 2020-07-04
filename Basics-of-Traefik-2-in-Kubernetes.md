@@ -1,6 +1,7 @@
 # Traefik 2 in k3s with Redis.
 **This isn't 100% done, more of a working document. I need to add:**
 * Secrets
+* Fix k8s dash
 
 Other than that it looks pretty good, although I want to try to store all common config in redis, and not writing `traefik.http.routers.x.tls=true` and `traefik.http.routers.x.tls.certresolver=letsencrypt` for each of our services, much better to do this globally.
 
@@ -104,7 +105,7 @@ spec:
   entryPoints:
     - web
   routes:
-    - match: Host(`traefik.evan.im`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
+    - match: Host(`traefik.evan.im`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`)
       kind: Rule
       services:
         - name: api@internal
@@ -124,17 +125,21 @@ Here is an example of routing a service that is not part of traefik itself. For 
 
 ```
 apiVersion: traefik.containo.us/v1alpha1
-kind: IngressRouteTCP
+kind: IngressRoute
 metadata:
-  name: kubernetes-dashboard
+  name: traefik-dashboard
 spec:
   entryPoints:
-    - websecure
+    - web
   routes:
-  - match: Host(`k3s.evan.im`)
+    - match: Host(`kdash.example.com`)
+      kind: Rule
     services:
-    - name: kubernetes-dashboard
-      port: 443 
+      - kind: Service
+        name: kubernetes-dashboard
+        namespace: kubernetes-dashboard
+        passHostHeader: true
+        port: 443
 ```
 
 #### A basic service
