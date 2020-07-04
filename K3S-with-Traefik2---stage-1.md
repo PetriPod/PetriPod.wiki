@@ -74,6 +74,14 @@ Here we get the binary, like kubectl.  Perform these steps on the client PC.  He
 # Client: Install Traefik 2 into the cluster
 The first thing is to setup cluster roles and role based authorization (RBAC).  The name `"traefik-ingress-controller"` is used, and applied in the namespace `"kube-system"`
 
+## Securing Helm
+Skipped for now:
+[https://v2.helm.sh/docs/using_helm/#understand-your-security-context]
+
+## Add the Petri Helm Chart Repo
+TODO [https://helm.sh/docs/howto/chart_repository_sync_example/]
+
+
 ## KlipperLB - the load balancer which went missing
 The load balancer in K3s is not installed if Traefik is taken away.  This will need to be installed again.
 
