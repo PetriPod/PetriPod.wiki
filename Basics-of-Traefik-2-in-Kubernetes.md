@@ -3,6 +3,9 @@
 * Secrets
 * Fix k8s dash
 
+**[Go here for more information about IngressRoute](https://docs.traefik.io/routing/providers/kubernetes-crd/)**
+
+
 Other than that it looks pretty good, although I want to try to store all common config in redis, and not writing `traefik.http.routers.x.tls=true` and `traefik.http.routers.x.tls.certresolver=letsencrypt` for each of our services, much better to do this globally.
 
 This was originally adapted from [this french writeup](https://www.grottedubarbu.fr/traefik-2-k3s/) but now that I know more I have redone most of it. Now much more of it is derived from [the official traefik documentation](https://docs.traefik.io/user-guides/crd-acme/).
