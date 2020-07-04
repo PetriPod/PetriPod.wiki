@@ -74,10 +74,118 @@ Here we get the binary, like kubectl.  Perform these steps on the client PC.  He
 # Client: Install Traefik 2 into the cluster
 The first thing is to setup cluster roles and role based authorization (RBAC).  The name `"traefik-ingress-controller"` is used, and applied in the namespace `"kube-system"`
 
+## KlipperLB - the load balancer which went missing
+The load balancer in K3s is not installed if Traefik is taken away.  This will need to be installed again.
+
+```
+# File: 00-klipperlb-daemonset.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: svclb-traefik
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app: svclb-traefik
+  template:
+    metadata:
+      labels:
+        app: svclb-traefik
+        svccontroller.k3s.cattle.io/svcname: traefik
+    spec:
+      containers:
+        - env:
+            - name: SRC_PORT
+              value: "80"
+            - name: DEST_PROTO
+              value: TCP
+            - name: DEST_PORT
+              value: "80"
+            - name: DEST_IP
+              value: 192.168.211.177
+          image: rancher/klipper-lb:v0.1.2
+          imagePullPolicy: IfNotPresent
+          name: lb-port-80
+          ports:
+            - containerPort: 80
+              hostPort: 80
+              name: lb-port-80
+              protocol: TCP
+          resources: {}
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+        - env:
+            - name: SRC_PORT
+              value: "443"
+            - name: DEST_PROTO
+              value: TCP
+            - name: DEST_PORT
+              value: "443"
+            - name: DEST_IP
+              value: 192.168.211.177
+          image: rancher/klipper-lb:v0.1.2
+          imagePullPolicy: IfNotPresent
+          name: lb-port-443
+          ports:
+            - containerPort: 443
+              hostPort: 443
+              name: lb-port-443
+              protocol: TCP
+          resources: {}
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+        - env:
+            - name: SRC_PORT
+              value: "8080"
+            - name: DEST_PROTO
+              value: TCP
+            - name: DEST_PORT
+              value: "8080"
+            - name: DEST_IP
+              value: 192.168.211.177
+          image: rancher/klipper-lb:v0.1.2
+          imagePullPolicy: IfNotPresent
+          name: lb-port-8080
+          ports:
+            - containerPort: 8080
+              hostPort: 8080
+              name: lb-port-8080
+              protocol: TCP
+          resources: {}
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 1
+    type: RollingUpdate
+```
+
+Apply the update on the server:
+
+    kubectl apply -f 00-klipperlb-daemonset.yaml
+
 ## Traefik CRD (Custom Resource Definitions)
 
 ```
-# File: 00-traefik.crd.yaml
+# File: 01-traefik.crd.yaml
 kind: ClusterRole
 apiVersion: rbac.authorization.k8s.io/v1beta1
 metadata:
@@ -167,12 +275,12 @@ subjects:
 
 Apply the update to the cluster:
 
-    kubectl apply -f 00-traefik.crd.yaml
+    kubectl apply -f 01-traefik.crd.yaml
 
 ## Traefik Cluster Role Setup
 
 ```
-# File: 01-traefik.clusterrole.yaml
+# File: 02-traefik.clusterrole.yaml
 apiVersion: apiextensions.k8s.io/v1beta1
 kind: CustomResourceDefinition
 metadata:
@@ -250,13 +358,13 @@ spec:
 
 Apply the update to the cluster:
 
-    kubectl apply -f 01-traefik.clusterrole.yaml
+    kubectl apply -f 02-traefik.clusterrole.yaml
 
 ## Deploy Traefik on the cluster
 Note that this file needs to be updated with your email address for LetsEncrypt to issue certificates based on TLS challenge.
 
 ```
-# File: 02-traefik.deployment.yaml
+# File: 03-traefik.deployment.yaml
 apiVersion: v1
 kind: Service
 metadata:
@@ -340,7 +448,7 @@ spec:
 
 Apply the change on the cluster:
 
-    kubectl apply -f 02-traefik.deployment.yaml
+    kubectl apply -f 03-traefik.deployment.yaml
 
 ## Setup Middleware to reach the Traefik Dashbord using https and basic authentication
 Now we will generate a user and password for basic authentication, and use Kubernetes secrets to store the data.  This way the information is not put in a file somewhere for all to read.
@@ -360,7 +468,7 @@ Note that this file needs to be updated with your domain name.  The Traefik dash
 ### Update the IngressRoute to get access setup
 
 ```
-# File: 03_traefik-admin.basic_auth.ingressroute.yaml
+# File: 04_traefik-admin.basic_auth.ingressroute.yaml
 apiVersion: traefik.containo.us/v1alpha1
 kind: Middleware
 metadata:
@@ -393,7 +501,7 @@ spec:
 
 Apply the update to the cluster:
 
-    kubectl apply -f 03_traefik-admin.basic_auth.ingressroute.yaml
+    kubectl apply -f 04_traefik-admin.basic_auth.ingressroute.yaml
 
 # Client: Test the setup using the whoami service
 At this point your K3s cluster is ready to add more services.  To check all is well we will deploy the `whoami` service, which just replies back with some server data when accessed.
