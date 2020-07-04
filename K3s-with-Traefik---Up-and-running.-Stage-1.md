@@ -394,3 +394,105 @@ spec:
 Apply the update to the cluster:
 
     kubectl apply -f 03_traefik-admin.basic_auth.ingressroute.yaml
+
+# Client: Test the setup using the whoami service
+At this point your K3s cluster is ready to add more services.  To check all is well we will deploy the `whoami` service, which just replies back with some server data when accessed.
+
+```
+# File: 00-whoami.service.deployment.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+
+spec:
+  ports:
+    - protocol: TCP
+      name: web
+      port: 80
+  selector:
+    app: whoami
+
+---
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  namespace: default
+  name: whoami
+  labels:
+    app: whoami
+
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: whoami
+  template:
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      containers:
+        - name: whoami
+          image: containous/whoami
+          ports:
+            - name: web
+              containerPort: 80
+```
+
+Apply the update on the server:
+
+    kubectl apply -f 00-whoami.service.deployment.yaml
+
+## Setup the Ingress Route for the whoami service
+This step makes the service visible to the outside through Traefik.
+
+Note that you have to update the file with your domain name.  The whomai service will be available at `http://whoami.<YOUR_DOMAIN_NAME>/notls` and `https://whoami.<YOUR_DOMAIN_NAME>/tls`.
+
+
+```
+# File: 01-whoami.ingressroute.yaml
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRoute
+metadata:
+  name: ingressroute-notls
+  namespace: default
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`whoami.<YOUR_DOMAIN_NAME>`) && PathPrefix(`/notls`)
+      kind: Rule
+      services:
+        - name: whoami
+          port: 80
+
+---
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRoute
+metadata:
+  name: ingressroute-tls
+  namespace: default
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`whoami.<YOUR_DOMAIN_NAME>`) && PathPrefix(`/tls`)
+      kind: Rule
+      services:
+        - name: whoami
+          port: 80
+  tls:
+    certResolver: default
+```
+
+Apply the update on the server:
+
+    kubectl apply -f 01-whoami.ingressroute.yaml
+
+# Next steps
+This to consider to update the above with as next steps:
+
+1. Always forward http to https
+1. Make a section for http challenge with LetsEncrypt, if TLS won't work for some reason
+1. Update to Traefik 2.2
