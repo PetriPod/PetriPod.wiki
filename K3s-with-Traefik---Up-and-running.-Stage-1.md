@@ -1,6 +1,6 @@
 # Notes
 
-This method usese the out-of-the-box installation with Traefik and servicelb.
+This method uses the out-of-the-box installation with Traefik and servicelb.
 
 # Update Debian
 
