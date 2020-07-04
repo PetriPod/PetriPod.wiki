@@ -5,7 +5,8 @@ The source of this recipe comes from this [excellent person from Switzerland](ht
 
 We use two machines: "Server", and "Client".  The headings below signal where the commands are applied from.
 
-The outcome of this first stage is a K3S system with Traefik 2.2, KlipperLB loadbalancer, http and https pulled through, and access to the Traefik dashboard behind BasicAuth.  TLS for LetsEncrypt is also setup, but at the time of writing I was not able to verify as my limit was reached on both staging and production certificates :-)
+The outcome of this first stage is a K3S system with Traefik 2.0, KlipperLB loadbalancer, http and https pulled through, and access to the Traefik dashboard behind BasicAuth.  TLS for LetsEncrypt is also setup, but at the time of writing I was not able to verify as my limit was reached on both staging and production certificates :-)
+Traefik 2.2 is out, but it seems to behave a little differently - this needs to be figured out.
 
 Let's go!:
 
@@ -27,7 +28,8 @@ Check status:
     kubectl get service --all-namespaces
     sudo kubectl get nodes
 
-## Client: Install kubectl
+# Client: Initial setup on client computer
+## Install kubectl
 [Install Kubectl](https://kubernetes.io/docs/tasks/tools/install-kubectl/)
 
     curl -LO https://storage.googleapis.com/kubernetes-release/release/`curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt`/bin/linux/amd64/kubectl
@@ -59,7 +61,7 @@ Test connection
 
 ## Install Helm 3, the package manager (client PC)
 [Helm](https://helm.sh/docs/) can be installed through a package manager or just as a binary, like kubectl.  See [Helm Releases](https://github.com/helm/helm/releases).
-Here we get the binary, like kubectl.  Perform these steps on the client PC.
+Here we get the binary, like kubectl.  Perform these steps on the client PC.  Helm will be used later to install more services.
 
     curl https://get.helm.sh/helm-v3.2.4-linux-amd64.tar.gz | tar zxvf -
     # Move to a place on PATH (can be skipped)
@@ -68,3 +70,327 @@ Here we get the binary, like kubectl.  Perform these steps on the client PC.
 ## Add stable repo from Helm
 
     helm repo add stable https://kubernetes-charts.storage.googleapis.com/
+
+# Client: Install Traefik 2 into the cluster
+The first thing is to setup cluster roles and role based authorization (RBAC).  The name `"traefik-ingress-controller"` is used, and applied in the namespace `"kube-system"`
+
+## Traefik CRD (Custom Resource Definitions)
+
+```
+# File: 00-traefik.crd.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1beta1
+metadata:
+  name: traefik-ingress-controller
+
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - services
+      - endpoints
+      - secrets
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - extensions
+    resources:
+      - ingresses
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - extensions
+    resources:
+      - ingresses/status
+    verbs:
+      - update
+  - apiGroups:
+      - traefik.containo.us
+    resources:
+      - middlewares
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - traefik.containo.us
+    resources:
+      - ingressroutes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - traefik.containo.us
+    resources:
+      - ingressroutetcps
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - traefik.containo.us
+    resources:
+      - tlsoptions
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - traefik.containo.us
+    resources:
+      - traefikservices
+    verbs:
+      - get
+      - list
+      - watch
+
+---
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1beta1
+metadata:
+  name: traefik-ingress-controller
+
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: traefik-ingress-controller
+subjects:
+  - kind: ServiceAccount
+    name: traefik-ingress-controller
+    namespace: kube-system
+```
+
+Apply the update to the cluster:
+
+    kubectl apply -f 00-traefik.crd.yaml
+
+## Traefik Cluster Role Setup
+
+```
+# File: 01-traefik.clusterrole.yaml
+apiVersion: apiextensions.k8s.io/v1beta1
+kind: CustomResourceDefinition
+metadata:
+  name: ingressroutes.traefik.containo.us
+
+spec:
+  group: traefik.containo.us
+  version: v1alpha1
+  names:
+    kind: IngressRoute
+    plural: ingressroutes
+    singular: ingressroute
+  scope: Namespaced
+
+---
+apiVersion: apiextensions.k8s.io/v1beta1
+kind: CustomResourceDefinition
+metadata:
+  name: ingressroutetcps.traefik.containo.us
+
+spec:
+  group: traefik.containo.us
+  version: v1alpha1
+  names:
+    kind: IngressRouteTCP
+    plural: ingressroutetcps
+    singular: ingressroutetcp
+  scope: Namespaced
+
+---
+apiVersion: apiextensions.k8s.io/v1beta1
+kind: CustomResourceDefinition
+metadata:
+  name: middlewares.traefik.containo.us
+
+spec:
+  group: traefik.containo.us
+  version: v1alpha1
+  names:
+    kind: Middleware
+    plural: middlewares
+    singular: middleware
+  scope: Namespaced
+
+---
+apiVersion: apiextensions.k8s.io/v1beta1
+kind: CustomResourceDefinition
+metadata:
+  name: tlsoptions.traefik.containo.us
+
+spec:
+  group: traefik.containo.us
+  version: v1alpha1
+  names:
+    kind: TLSOption
+    plural: tlsoptions
+    singular: tlsoption
+  scope: Namespaced
+
+---
+apiVersion: apiextensions.k8s.io/v1beta1
+kind: CustomResourceDefinition
+metadata:
+  name: traefikservices.traefik.containo.us
+
+spec:
+  group: traefik.containo.us
+  version: v1alpha1
+  names:
+    kind: TraefikService
+    plural: traefikservices
+    singular: traefikservice
+  scope: Namespaced
+```
+
+Apply the update to the cluster:
+
+    kubectl apply -f 01-traefik.clusterrole.yaml
+
+## Deploy Traefik on the cluster
+Note that this file needs to be updated with your email address for LetsEncrypt to issue certificates based on TLS challenge.
+
+```
+# File: 02-traefik.deployment.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  #clusterIP: 192.168.211.177
+  externalTrafficPolicy: Cluster
+  ports:
+    - name: web
+      nodePort: 32286
+      port: 80
+      protocol: TCP
+      targetPort: web
+    - name: websecure
+      nodePort: 30108
+      port: 443
+      protocol: TCP
+      targetPort: websecure
+    - name: admin
+      nodePort: 30582
+      port: 8080
+      protocol: TCP
+      targetPort: admin
+  selector:
+    app: traefik
+  type: LoadBalancer
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: kube-system
+  name: traefik-ingress-controller
+
+---
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: traefik
+  namespace: kube-system
+  labels:
+    app: traefik
+
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: traefik
+  template:
+    metadata:
+      labels:
+        app: traefik
+    spec:
+      serviceAccountName: traefik-ingress-controller
+      containers:
+        - name: traefik
+          # NOTE: Traefik 2.0 installed.  Version 2.2 behaves differently - need to figure that one out.
+          image: traefik:v2.0
+          args:
+            - --api.insecure
+            - --accesslog
+            - --entrypoints.web.Address=:80
+            - --entrypoints.websecure.Address=:443
+            - --providers.kubernetescrd
+            - --certificatesresolvers.default.acme.tlschallenge
+            - --certificatesresolvers.default.acme.email=<YOUR_EMAIL_HERE>
+            - --certificatesresolvers.default.acme.storage=acme.json
+            # Please note that this is the staging Let's Encrypt server.
+            # Once you get things working, you should remove that whole line altogether.
+            - --certificatesresolvers.default.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory
+          ports:
+            - name: web
+              containerPort: 80
+            - name: websecure
+              containerPort: 443
+            - name: admin
+              containerPort: 8080
+
+```
+
+Apply the change on the cluster:
+
+    kubectl apply -f 02-traefik.deployment.yaml
+
+## Setup Middleware to reach the Traefik Dashbord using https and basic authentication
+Now we will generate a user and password for basic authentication, and use Kubernetes secrets to store the data.  This way the information is not put in a file somewhere for all to read.
+
+Note that this file needs to be updated with your domain name.  The Traefik dashboard will be available at `https://traefik.<YOUR_DOMAIN_NAME>/` afterwards.
+
+### Create a user and password for basic auth
+
+    # create user:password file 'user'
+    htpasswd -c ./user cellerich
+    # enter password twice...
+
+### Store the secret in Kubernetes
+
+    kubectl create secret generic traefik-admin --from-file user -n kube-system
+
+### Update the IngressRoute to get access setup
+
+```
+# File: 03_traefik-admin.basic_auth.ingressroute.yaml
+apiVersion: traefik.containo.us/v1alpha1
+kind: Middleware
+metadata:
+  name: traefik-auth
+  namespace: kube-system
+spec:
+  basicAuth:
+    secret: traefik-admin
+
+---
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRoute
+metadata:
+  name: ingressrouteadmin
+  namespace: kube-system
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`traefik.<YOUR_DOMAIN_NAME>`)
+      kind: Rule
+      services:
+        - name: traefik
+          port: 8080
+      middlewares:
+        - name: traefik-auth
+  tls:
+    certResolver: default
+```
+
+Apply the update to the cluster:
+
+    kubectl apply -f 03_traefik-admin.basic_auth.ingressroute.yaml
