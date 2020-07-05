@@ -70,6 +70,7 @@ Here we get the binary, like kubectl.  Perform these steps on the client PC.  He
 ## Add stable repo from Helm
 
     helm repo add stable https://kubernetes-charts.storage.googleapis.com/
+    helm repo update
 
 # Client: Install Traefik 2 into the cluster
 The first thing is to setup cluster roles and role based authorization (RBAC).  The name `"traefik-ingress-controller"` is used, and applied in the namespace `"kube-system"`
