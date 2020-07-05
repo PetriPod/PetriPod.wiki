@@ -1,6 +1,7 @@
 * [Home](https://github.com/PetriPod/PetriPod/wiki/Home)
 * [About](https://github.com/PetriPod/PetriPod/wiki/What-is-PetriPod)
   * [Code of Conduct](https://github.com/PetriPod/PetriPod/wiki/Code-of-Conduct)
+  * [Contribution Guidelines](https://github.com/PetriPod/PetriPod/wiki/Contribution-Guidelines)
   * [Contact Us](https://github.com/PetriPod/PetriPod/wiki/Contact-us)
 * [Installation](https://github.com/PetriPod/PetriPod/wiki/Installation)
 * [Development](https://github.com/PetriPod/PetriPod/wiki/Development)
