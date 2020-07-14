@@ -1,8 +1,3 @@
----
-id: k3s-metallb-nginx-2
-title: K3s with metallb and nginx Up and running stage 2
-sidebar_label: K3s with Metallb and Nginx Up and Running Stage 2
----
 
 # Adding the first service
 Still following [this guide](https://kauri.io/deploy-nextcloud-on-kuberbetes:-the-self-hosted-dropbox/f958350b22794419b09fc34c7284b02e/a) with changes a needed.
